@@ -1,5 +1,5 @@
 # create file that sorts pilots based on 
-# xcontest-points from the last 3 seasons
+# xcontest-points from the last 2 seasons
 #
 # 28.11.2024
 # Stephanie Westerhuis
@@ -30,18 +30,15 @@ print("--- Running selections")
 # define years taken into consideration
 y1 = 2025
 y2 = y1-1
-y3 = y1-2
 
 # specify factors
 factor_sport = 1.07
 factor_y1 = 1.0
-factor_y2 = 0.6
-factor_y3 = 0.3
+factor_y2 = 0.5
 
 # names of files containing rankings
 r1 = f"Liga_CCC_Ranking_{y1}.xlsx"
 r2 = f"Liga_CCC_Ranking_{y2}.xlsx"
-r3 = f"Liga_CCC_Ranking_{y3}.xlsx"
 
 def read_and_combine_classes(ranking, factor_sport = 1.07):
     """
@@ -69,7 +66,7 @@ def read_and_combine_classes(ranking, factor_sport = 1.07):
     return combined[["ID","Vorname","Nachname","score_open",
             "score_sport", "score_comb"]]
 
-# prepare three dataframes with rankings for each year
+# prepare two dataframes with rankings for each year
 rdf1 = read_and_combine_classes(r1)
 print(f"--- Apply factor for weighting current year: {factor_y1}")
 rdf1["combo_weighted"] = rdf1["score_comb"] * factor_y1
@@ -77,10 +74,6 @@ rdf1["combo_weighted"] = rdf1["score_comb"] * factor_y1
 rdf2 = read_and_combine_classes(r2)
 print(f"--- Apply factor for weighting last year: {factor_y2}")
 rdf2["combo_weighted"] = rdf2["score_comb"] * factor_y2
-
-rdf3 = read_and_combine_classes(r3)
-print(f"--- Apply factor for weighting two years ago: {factor_y3}")
-rdf3["combo_weighted"] = rdf3["score_comb"] * factor_y3
 
 #combine yearly rankings
 print(f"--- Combine rankings from {y1} and {y2}")
@@ -90,30 +83,11 @@ selections = pd.merge(rdf1,
         on=["ID"],
         suffixes=(f"_{y1}", f"_{y2}"))
 
-print(f"--- Add ranking from {y3}")
-rdf3 = rdf3.drop(columns=["Nachname", "Vorname"])
-rdf3 = rdf3.rename(columns={"score_open": f"score_open_{y3}",
-                     "score_sport": f"score_sport_{y3}",
-                     "score_comb": f"score_comb_{y3}",
-                     "combo_weighted": f"combo_weighted_{y3}"})
-
-selections = selections.merge(rdf3,
-        how='outer',
-        on=["ID"])
-
-
-#ipdb.set_trace()
 selections["sum"] = selections[[f"combo_weighted_{y1}",
-        f"combo_weighted_{y2}",
-        f"combo_weighted_{y3}"]].sum(axis=1)
+        f"combo_weighted_{y2}"]].sum(axis=1)
 
 selections_sorted = selections.sort_values(by="sum",
         ascending=False)
 
 selections_sorted.iloc[0:300].to_excel("selections.xlsx",
         float_format="%.2f")
-
-
-
-
-
